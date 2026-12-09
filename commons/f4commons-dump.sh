@@ -8,12 +8,18 @@ ping=$(cat /etc/f4commons/hc-ping 2>/dev/null || true)
 hc() { [ -n "$ping" ] && curl -fsS -m 10 --retry 3 -o /dev/null --data-raw "${2:-}" "$ping$1" || true; }
 hc /start
 out=$dir/f4commons-$(date -u +%Y%m%dT%H%M%SZ).dump
-if err=$(runuser -u postgres -- pg_dump -Fc f4commons 2>&1 >"$out.tmp") && [ -s "$out.tmp" ]; then
-  mv "$out.tmp" "$out"
+if ! err=$(runuser -u postgres -- pg_dump -Fc f4commons 2>&1 >"$out.tmp"); then
+  err="pg_dump failed: $err"
+elif [ ! -s "$out.tmp" ]; then
+  err="pg_dump produced an empty backup"
+elif ! err=$(mv -T -- "$out.tmp" "$out" 2>&1); then
+  err="could not publish the backup: $err"
+else
   find "$dir" -name 'f4commons-*.dump' -mtime +7 -delete
   hc /0 "$(ls -la "$out")"
-else
-  rm -f "$out.tmp"
-  hc /fail "pg_dump failed: $err"
-  exit 1
+  exit 0
 fi
+rm -f -- "$out.tmp"
+printf '%s\n' "$err" >&2
+hc /fail "$err"
+exit 1
