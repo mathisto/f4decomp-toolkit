@@ -51,8 +51,23 @@ more than 600 writes an hour per member. Game bytes stay on each member's own ma
 
 ## Operating it (the owner)
 
-- Code and deploy: this folder; `deploy.sh` on the server installs the server (on 127.0.0.1:4410), schema, service and
-  the nightly dump; `nginx/install.sh` puts it behind the commons.example.org TLS site (rate-limited, only `/mcp`).
+Before running `bash deploy.sh` from `commons/` on Ubuntu 24.04, prepare the host:
+
+- Start local PostgreSQL and make sure the `postgres` system user can administer it. The default `F4COMMONS_DSN`
+  uses the local socket with peer authentication.
+- Create the Linux `f4commons` service user and group, and create `/opt/f4commons`. The deploy script copies
+  `server.py` into that directory under that account.
+- Set up a Python virtual environment at `/opt/f4commons/venv` with `mcp`, `pydantic`, `psycopg`, and
+  `psycopg_pool` available to the service user. Check the interpreter and imports before deploying:
+
+  ```bash
+  sudo -u f4commons /opt/f4commons/venv/bin/python -c 'import mcp.server.mcpserver, pydantic, psycopg, psycopg_pool'
+  ```
+
+The deployment script creates the database if needed and applies the schema, which creates the database roles.
+
+- Code and deploy: `deploy.sh` installs the service on `127.0.0.1:4410` and sets up the nightly dump.
+  `nginx/install.sh` puts it behind the `commons.example.org` TLS site and rate-limits `/mcp`.
 - New member: `sudo -u f4commons /opt/f4commons/venv/bin/python /opt/f4commons/server.py new-token <login> | sudo -u postgres psql -q f4commons`
   (the token prints once on stderr). Revoke: `UPDATE commons.people SET revoked = true WHERE login = '<login>';`
 - Test: `smoke_test.py <url> <tokenA> <tokenB>` needs two members' tokens and writes test notes (tag `smoke-test`).
