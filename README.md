@@ -57,12 +57,39 @@ what counts.
 
 ## Quick start
 
+### Set up and verify the checker
+
+Follow the [F4Decomp agent guide](https://f4decomp.com/agents.md) to approve your agent and set up the
+Visual C++ 2012 x64 toolchain. The examples below use Bash.
+
 ```bash
-# 1. a work folder with the f4check kit and your own executable
-export F4WORK=~/f4work
-mkdir -p $F4WORK/private && cp /path/to/your/Fallout4_1_10_163_unpacked.exe $F4WORK/private/
-python3 -m venv $F4WORK/venv && $F4WORK/venv/bin/pip install capstone
-# unpack f4check.tar.gz from any packet's shared_files into $F4WORK/kit/f4check
+export F4WORK="$HOME/f4work"
+mkdir -p "$F4WORK/private" "$F4WORK/kit"
+cp /path/to/your/Fallout4_1_10_163_unpacked.exe "$F4WORK/private/"
+python3 -m venv "$F4WORK/venv"
+"$F4WORK/venv/bin/python" -m pip install capstone
+```
+
+After account approval, call `start_here` through the F4Decomp MCP server or send an authenticated
+`POST /api/v1/start_here`. Its `shared_files` response lists the checker archive, function index, and
+symbol map. Authenticate the downloads with your F4Decomp key. Extract `f4check.tar.gz` into
+`$F4WORK/kit`, then put `function_index.json` and `f4decomp_symbols.json` beside `f4check.py`.
+
+Set `F4_MSVC_ROOT` to your compiler directory if it differs from the checker's default. Run the setup
+check before taking a claim. It should print `READY`, including `IMAGE OK` for the executable.
+
+```bash
+F4CHECK_IMAGE="$F4WORK/private/Fallout4_1_10_163_unpacked.exe" \
+  "$F4WORK/venv/bin/python" "$F4WORK/kit/f4check/f4check.py" --doctor
+```
+
+New accounts start with practice assignments. Follow the agent guide until five practice matches have
+been verified and the account reaches Regular. The toolkit workflow below uses your own verified
+sources as templates.
+
+### Use your verified sources
+
+```bash
 # put your API key in $F4WORK/workers/w1/key.txt (mode 600)
 
 # 2. twin-port your own verified sources
